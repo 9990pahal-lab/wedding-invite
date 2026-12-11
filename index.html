@@ -57,7 +57,15 @@
     .curtain.open { visibility: hidden; transition-delay: 3.2s; }
     .curtain.open::before { transform: translateX(-105%); }
     .curtain.open::after { transform: translateX(105%); }
-    .cover { position: relative; z-index: 1; width: min(90vw, 520px); padding: 2rem 1rem; }
+    .cover { position: relative; z-index: 1; width: min(90vw, 520px); padding: 2rem 1rem; transition: opacity .2s ease; }
+    .cover-split { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .cover-fragment { position: absolute; inset: 0; display: grid; place-items: center; visibility: hidden; transition: transform 3.2s cubic-bezier(.77,0,.175,1); }
+    .cover-fragment-left { clip-path: inset(0 50% 0 0); }
+    .cover-fragment-right { clip-path: inset(0 0 0 50%); }
+    .curtain.open .cover-original { opacity: 0; }
+    .curtain.open .cover-fragment { visibility: visible; }
+    .curtain.open .cover-fragment-left { transform: translateX(-50.5vw); }
+    .curtain.open .cover-fragment-right { transform: translateX(50.5vw); }
     .om { color: var(--gold-light); font-size: 2.4rem; }
     .monogram { display: grid; place-items: center; width: 76px; height: 76px; margin: .5rem auto 1rem; border: 1px solid var(--gold-light); border-radius: 50%; color: var(--gold-light); font: 600 1rem var(--regal); letter-spacing: .12em; }
     .eyebrow { color: var(--gold-light); font: 500 .69rem var(--regal); letter-spacing: .25em; text-transform: uppercase; }
@@ -114,6 +122,7 @@
       .reveal { opacity: 1; transform: none; }
       .curtain { transition-duration: 0s !important; transition-delay: 3.2s !important; }
       .curtain::before, .curtain::after { transition-duration: 3.2s !important; }
+      .cover-fragment { transition-duration: 3.2s !important; }
     }
     @media (max-width: 430px) {
       .frame { inset: 7px; border-radius: 12px; }
@@ -291,6 +300,23 @@
       });
 
       const curtain = document.getElementById("curtain");
+      const cover = curtain.querySelector(".cover");
+      cover.classList.add("cover-original");
+      const coverSplit = document.createElement("div");
+      coverSplit.className = "cover-split";
+      coverSplit.setAttribute("aria-hidden", "true");
+
+      ["left", "right"].forEach((side) => {
+        const fragment = document.createElement("div");
+        fragment.className = `cover-fragment cover-fragment-${side}`;
+        const copy = cover.cloneNode(true);
+        copy.classList.remove("cover-original");
+        copy.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
+        fragment.appendChild(copy);
+        coverSplit.appendChild(fragment);
+      });
+      curtain.appendChild(coverSplit);
+
       document.getElementById("open-invitation").addEventListener("click", () => {
         curtain.classList.add("open");
         document.body.classList.remove("locked");
