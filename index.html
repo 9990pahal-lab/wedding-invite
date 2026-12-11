@@ -218,7 +218,6 @@
       const dustCanvas = document.getElementById("gold-dust");
       const dustContext = dustCanvas.getContext("2d");
       const particles = [];
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let animationFrame;
 
       const resizeDustCanvas = () => {
@@ -244,14 +243,12 @@
       const animateDust = () => {
         dustContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
         for (const particle of particles) {
-          if (!reducedMotion) {
-            particle.y -= particle.speed;
-            particle.sway += 0.012;
-            particle.x += Math.sin(particle.sway) * 0.24;
-            if (particle.y < -8) {
-              particle.y = window.innerHeight + 8;
-              particle.x = Math.random() * window.innerWidth;
-            }
+          particle.y -= particle.speed;
+          particle.sway += 0.012;
+          particle.x += Math.sin(particle.sway) * 0.24;
+          if (particle.y < -8) {
+            particle.y = window.innerHeight + 8;
+            particle.x = Math.random() * window.innerWidth;
           }
 
           dustContext.beginPath();
@@ -263,17 +260,12 @@
           dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha})`;
           dustContext.fill();
         }
-        if (!reducedMotion) {
-          animationFrame = window.requestAnimationFrame(animateDust);
-        }
+        animationFrame = window.requestAnimationFrame(animateDust);
       };
 
       resizeDustCanvas();
       animateDust();
-      window.addEventListener("resize", () => {
-        resizeDustCanvas();
-        if (reducedMotion) animateDust();
-      });
+      window.addEventListener("resize", resizeDustCanvas);
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           window.cancelAnimationFrame(animationFrame);
