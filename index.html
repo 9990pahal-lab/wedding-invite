@@ -113,7 +113,6 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
       .reveal { opacity: 1; transform: none; }
-      .gold-dust { display: none; }
     }
     @media (max-width: 430px) {
       .frame { inset: 7px; border-radius: 12px; }
@@ -219,6 +218,7 @@
       const dustCanvas = document.getElementById("gold-dust");
       const dustContext = dustCanvas.getContext("2d");
       const particles = [];
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let animationFrame;
 
       const resizeDustCanvas = () => {
@@ -227,15 +227,15 @@
         dustCanvas.height = Math.round(window.innerHeight * pixelRatio);
         dustContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         if (particles.length === 0) {
-          const count = window.innerWidth < 640 ? 32 : 52;
+          const count = window.innerWidth < 640 ? 38 : 58;
           for (let i = 0; i < count; i++) {
             particles.push({
               x: Math.random() * window.innerWidth,
               y: Math.random() * window.innerHeight,
-              radius: Math.random() * 1.7 + 0.8,
+              radius: Math.random() * 2 + 1.2,
               speed: Math.random() * 0.35 + 0.12,
               sway: Math.random() * Math.PI * 2,
-              alpha: Math.random() * 0.4 + 0.22
+              alpha: Math.random() * 0.3 + 0.48
             });
           }
         }
@@ -244,29 +244,36 @@
       const animateDust = () => {
         dustContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
         for (const particle of particles) {
-          particle.y -= particle.speed;
-          particle.sway += 0.012;
-          particle.x += Math.sin(particle.sway) * 0.24;
-          if (particle.y < -8) {
-            particle.y = window.innerHeight + 8;
-            particle.x = Math.random() * window.innerWidth;
+          if (!reducedMotion) {
+            particle.y -= particle.speed;
+            particle.sway += 0.012;
+            particle.x += Math.sin(particle.sway) * 0.24;
+            if (particle.y < -8) {
+              particle.y = window.innerHeight + 8;
+              particle.x = Math.random() * window.innerWidth;
+            }
           }
 
           dustContext.beginPath();
-          dustContext.arc(particle.x, particle.y, particle.radius * 2.4, 0, Math.PI * 2);
-          dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha * 0.16})`;
+          dustContext.arc(particle.x, particle.y, particle.radius * 3.2, 0, Math.PI * 2);
+          dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha * 0.28})`;
           dustContext.fill();
           dustContext.beginPath();
           dustContext.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
           dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha})`;
           dustContext.fill();
         }
-        animationFrame = window.requestAnimationFrame(animateDust);
+        if (!reducedMotion) {
+          animationFrame = window.requestAnimationFrame(animateDust);
+        }
       };
 
       resizeDustCanvas();
       animateDust();
-      window.addEventListener("resize", resizeDustCanvas);
+      window.addEventListener("resize", () => {
+        resizeDustCanvas();
+        if (reducedMotion) animateDust();
+      });
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           window.cancelAnimationFrame(animationFrame);
