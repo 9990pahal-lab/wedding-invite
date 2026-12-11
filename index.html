@@ -45,17 +45,16 @@
     .gold-dust { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
     .curtain {
       position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
-      background: radial-gradient(ellipse at center, #54101b, var(--velvet) 75%);
-      color: var(--ivory); text-align: center; transition: opacity .8s ease, visibility .8s ease;
+      color: var(--ivory); text-align: center; transition: visibility 0s linear 1.9s;
     }
     .curtain::before, .curtain::after {
       content: ""; position: absolute; inset: 0 auto 0 0; width: 50%;
       background: linear-gradient(90deg,#2b070d,#4a0e17 70%,#2b070d);
       border-right: 1px solid rgba(249,229,150,.65); box-shadow: inset -15px 0 40px #160307;
-      transition: transform 1.3s cubic-bezier(.77,0,.175,1);
+      transition: transform 1.9s cubic-bezier(.77,0,.175,1);
     }
     .curtain::after { inset: 0 0 0 auto; transform-origin: right; border-right: 0; border-left: 1px solid rgba(249,229,150,.65); box-shadow: inset 15px 0 40px #160307; }
-    .curtain.open { visibility: hidden; opacity: 0; }
+    .curtain.open { visibility: hidden; transition-delay: 1.9s; }
     .curtain.open::before { transform: translateX(-105%); }
     .curtain.open::after { transform: translateX(105%); }
     .cover { position: relative; z-index: 1; width: min(90vw, 520px); padding: 2rem 1rem; }
@@ -220,45 +219,71 @@
       const particles = [];
       let animationFrame;
 
+      const seedParticles = () => {
+        const count = window.innerWidth < 640 ? 42 : 64;
+        for (let i = 0; i < count; i++) {
+          const roll = Math.random();
+          const kind = roll < 0.58 ? "dust" : roll < 0.8 ? "jasmine" : "marigold";
+          particles.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            size: kind === "dust" ? Math.random() * 1.8 + 1 : Math.random() * 2.5 + 2.5,
+            speedY: kind === "dust" ? Math.random() * 0.38 + 0.22 : Math.random() * 0.52 + 0.38,
+            speedX: (Math.random() - 0.5) * 0.32,
+            sway: Math.random() * Math.PI * 2,
+            rotation: Math.random() * Math.PI * 2,
+            rotationSpeed: (Math.random() - 0.5) * 0.018,
+            alpha: kind === "dust" ? Math.random() * 0.28 + 0.42 : Math.random() * 0.24 + 0.48,
+            kind
+          });
+        }
+      };
+
       const resizeDustCanvas = () => {
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
         dustCanvas.width = Math.round(window.innerWidth * pixelRatio);
         dustCanvas.height = Math.round(window.innerHeight * pixelRatio);
         dustContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        if (particles.length === 0) {
-          const count = window.innerWidth < 640 ? 38 : 58;
-          for (let i = 0; i < count; i++) {
-            particles.push({
-              x: Math.random() * window.innerWidth,
-              y: Math.random() * window.innerHeight,
-              radius: Math.random() * 2 + 1.2,
-              speed: Math.random() * 0.35 + 0.12,
-              sway: Math.random() * Math.PI * 2,
-              alpha: Math.random() * 0.3 + 0.48
-            });
-          }
-        }
+        if (particles.length === 0) seedParticles();
       };
 
       const animateDust = () => {
         dustContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
         for (const particle of particles) {
-          particle.y -= particle.speed;
-          particle.sway += 0.012;
-          particle.x += Math.sin(particle.sway) * 0.24;
-          if (particle.y < -8) {
-            particle.y = window.innerHeight + 8;
+          particle.y += particle.speedY;
+          particle.sway += 0.014;
+          particle.rotation += particle.rotationSpeed;
+          particle.x += particle.speedX + Math.sin(particle.sway) * 0.28;
+          if (particle.y > window.innerHeight + 12) {
+            particle.y = -12;
             particle.x = Math.random() * window.innerWidth;
           }
 
+          dustContext.save();
+          dustContext.translate(particle.x, particle.y);
+          dustContext.rotate(particle.rotation);
           dustContext.beginPath();
-          dustContext.arc(particle.x, particle.y, particle.radius * 3.2, 0, Math.PI * 2);
-          dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha * 0.28})`;
-          dustContext.fill();
-          dustContext.beginPath();
-          dustContext.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-          dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha})`;
-          dustContext.fill();
+          if (particle.kind === "dust") {
+            dustContext.arc(0, 0, particle.size * 3, 0, Math.PI * 2);
+            dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha * 0.2})`;
+            dustContext.fill();
+            dustContext.beginPath();
+            dustContext.arc(0, 0, particle.size, 0, Math.PI * 2);
+            dustContext.fillStyle = `rgba(212, 175, 55, ${particle.alpha})`;
+            dustContext.fill();
+          } else {
+            dustContext.ellipse(0, 0, particle.size * 1.35, particle.size * 0.62, 0, 0, Math.PI * 2);
+            dustContext.fillStyle = particle.kind === "jasmine"
+              ? `rgba(255, 250, 238, ${particle.alpha})`
+              : `rgba(235, 168, 42, ${particle.alpha})`;
+            dustContext.fill();
+            if (particle.kind === "jasmine") {
+              dustContext.strokeStyle = `rgba(212, 175, 55, ${particle.alpha * 0.65})`;
+              dustContext.lineWidth = 0.6;
+              dustContext.stroke();
+            }
+          }
+          dustContext.restore();
         }
         animationFrame = window.requestAnimationFrame(animateDust);
       };
@@ -278,7 +303,7 @@
       document.getElementById("open-invitation").addEventListener("click", () => {
         curtain.classList.add("open");
         document.body.classList.remove("locked");
-        window.setTimeout(() => curtain.remove(), 1400);
+        window.setTimeout(() => curtain.remove(), 2000);
       });
 
       const target = new Date("2026-12-26T10:40:00+05:30").getTime();
